@@ -33,11 +33,23 @@ function parseBody(req: { body?: unknown }): Record<string, unknown> {
 }
 
 function mapStatus(data: Record<string, unknown>): "paid" | "failed" | "pending" {
-  const code = Number(data.TransactionCode ?? data.ResultCode ?? data.ResponseCode ?? -1);
+  // TransactionCode "0" = success. ResultCode "200" is just the API HTTP-level code, NOT the transaction result.
+  const txCode = String(data.TransactionCode ?? "").trim();
+  const responseCode = Number(data.ResponseCode ?? -1);
   const status = String(data.TransactionStatus ?? "").toUpperCase();
 
-  if (code === 0 || status === "COMPLETED" || status === "SUCCESS" || status === "PAID") return "paid";
-  if (code === 1032 || code === 1037 || code === 1 || status === "FAILED" || status === "CANCELLED") return "failed";
+  // Success: TransactionCode "0" or explicit completed status
+  if (txCode === "0" || status === "COMPLETED" || status === "SUCCESS" || status === "PAID") return "paid";
+
+  // Failure: MegaPay error codes from docs
+  if (
+    txCode === "1032" || txCode === "1037" || txCode === "1" || txCode === "1025" ||
+    txCode === "9999" || txCode === "2001" || txCode === "1019" || txCode === "1001" ||
+    responseCode === 1032 || responseCode === 1037 ||
+    status === "FAILED" || status === "CANCELLED" || status === "CANCELED"
+  ) return "failed";
+
+  // Everything else (including ResultCode "200" alone) = still pending
   return "pending";
 }
 

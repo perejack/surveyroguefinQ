@@ -304,9 +304,7 @@ export class MpesaService {
       status === 'completed' ||
       rawStatus === 'completed' ||
       rawStatus === 'success' ||
-      rawStatus === 'paid' ||
-      resultDesc.includes('success') ||
-      resultDesc.includes('processed successfully')
+      rawStatus === 'paid'
     ) {
       return 'completed';
     }
@@ -402,7 +400,7 @@ export class MpesaService {
       }
     };
 
-    setTimeout(checkStatus, 5000); // first check after 5s
+    setTimeout(checkStatus, 15000); // first check after 15s — give user time to enter PIN
   }
 }
 
